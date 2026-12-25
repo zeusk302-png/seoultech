@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>분반 실험 (가상 자료)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 20px;
+    display: flex; flex-direction: column; justify-content: center;
+    background: #fff; color: #1b2430;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    line-height: 1.5; word-break: keep-all;
+  }
+  main { width: 100%; max-width: 800px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.6rem; line-height: 1.3; }
+  p { margin: 4px 0 0; }
+  .note { color: #566273; font-size: .9rem; }
+  #chart { display: block; width: 100%; height: 280px; margin: 12px 0 8px; }
+  svg text { font-family: inherit; font-size: 13px; fill: #566273; }
+  svg .strong { font-weight: 700; fill: #1b2430; }
+  svg .blue { font-weight: 700; fill: #1558c0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 4px; text-align: left; border-bottom: 1px solid #d9e0e8; }
+  thead th { color: #566273; font-size: .9rem; font-weight: 400; }
+  td b { font-size: 1.2rem; white-space: nowrap; }
+  td span { color: #566273; font-size: .9rem; margin-left: 6px; white-space: nowrap; }
+  #message { margin: 12px 0; min-height: 3em; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    min-height: 44px; padding: 8px 18px; border: 1px solid #1558c0; border-radius: 6px;
+    background: #fff; color: #1558c0; font: inherit; font-weight: 700; cursor: pointer;
+  }
+  #change { background: #1558c0; color: #fff; }
+  #change:hover { background: #0f4699; }
+  #reset:hover { background: #eef4fd; }
+  button:focus-visible { outline: 3px solid #8db8f5; outline-offset: 2px; }
+  @media (max-width: 520px) {
+    td span { display: block; margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>평균이 같으면 점수도 비슷할까?</h1>
+  <p class="note">가상 자료 · 점수.csv의 A반 5명, B반 5명 · 점 하나가 한 명</p>
+
+  <svg id="chart" role="img" aria-label="두 반의 점수 점 그래프"></svg>
+
+  <table>
+    <thead><tr><th scope="col">분반</th><th scope="col">평균</th><th scope="col">범위(최댓값−최솟값)</th></tr></thead>
+    <tbody id="stats"></tbody>
+  </table>
+
+  <p id="message" aria-live="polite"></p>
+
+  <div class="buttons">
+    <button id="change" type="button">B반 45점을 65점으로 바꾸기</button>
+    <button id="reset" type="button">초기화</button>
+  </div>
+</main>
+
+<script>
+  // 점수.csv의 값을 옮겨 적은 것. 버튼을 눌러도 원본 파일은 바뀌지 않는다.
+  const ORIGINAL = { A: [68, 69, 70, 71, 72], B: [45, 50, 70, 90, 95] };
+  const FROM = 45, TO = 65;
+  let changed = false;
+
+  const chart = document.getElementById("chart");
+
+  function currentScores() {
+    return {
+      A: ORIGINAL.A,
+      B: ORIGINAL.B.map(v => changed && v === FROM ? TO : v)
+    };
+  }
+
+  function summarize(values) {
+    const sum = values.reduce((a, b) => a + b, 0);
+    const max = Math.max(...values), min = Math.min(...values);
+    return { sum, n: values.length, mean: sum / values.length, max, min, range: max - min };
+  }
+
+  function drawChart(scores) {
+    const width = chart.clientWidth || 760;
+    const left = 48, right = 16, low = 40, high = 100;
+    const x = v => left + (v - low) / (high - low) * (width - left - right);
+    const line = (x1, y1, x2, y2, color, w) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${w}"/>`;
+    const text = (tx, ty, content, cls = "", anchor = "middle") =>
+      `<text x="${tx}" y="${ty}" text-anchor="${anchor}" class="${cls}">${content}</text>`;
+    let out = "";
+
+    for (let v = low; v <= high; v += 10) {
+      out += line(x(v), 8, x(v), 252, "#edf0f4", 1) + text(x(v), 272, v);
+    }
+
+    [["A", 56], ["B", 180]].forEach(([name, y]) => {
+      const s = summarize(scores[name]);
+      out += text(0, y + 5, name + "반", "strong", "start");
+      out += line(x(low), y, x(high), y, "#c5ced9", 1);
+      out += line(x(s.mean), y - 30, x(s.mean), y + 14, "#1b2430", 2);
+      out += text(x(s.mean), y - 36, `평균 ${s.mean}`, "strong");
+      out += line(x(s.min), y + 24, x(s.max), y + 24, "#1558c0", 2);
+      out += line(x(s.min), y + 19, x(s.min), y + 29, "#1558c0", 2);
+      out += line(x(s.max), y + 19, x(s.max), y + 29, "#1558c0", 2);
+      out += text(x((s.min + s.max) / 2), y + 46, `범위 ${s.range}`, "blue");
+
+      if (name === "B" && changed) {
+        out += `<circle cx="${x(FROM)}" cy="${y}" r="6" fill="#fff" stroke="#1558c0" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+        out += text(x(FROM), y - 13, FROM) + text(x(TO), y - 13, TO, "blue");
+      }
+      scores[name].forEach(v => {
+        out += `<circle cx="${x(v)}" cy="${y}" r="6" fill="#1f6fe5" stroke="#fff" stroke-width="1.5"><title>${name}반 ${v}점</title></circle>`;
+      });
+    });
+    chart.innerHTML = out;
+  }
+
+  function render() {
+    const scores = currentScores();
+    const a = summarize(scores.A), b = summarize(scores.B);
+
+    drawChart(scores);
+    chart.setAttribute("aria-label",
+      `점 그래프. A반 ${scores.A.join(", ")}점, B반 ${scores.B.join(", ")}점`);
+
+    document.getElementById("stats").innerHTML = [["A", a], ["B", b]].map(([name, s]) =>
+      `<tr><th scope="row">${name}반</th>` +
+      `<td><b>${s.mean}점</b><span>${s.sum}÷${s.n}</span></td>` +
+      `<td><b>${s.range}점</b><span>${s.max}−${s.min}</span></td></tr>`).join("");
+
+    const before = summarize(ORIGINAL.B);
+    document.getElementById("message").textContent = changed
+      ? `한 명의 점수만 바꿨는데 B반 평균은 ${before.mean}점에서 ${b.mean}점으로, 범위는 ${before.range}점에서 ${b.range}점으로 달라졌습니다. 이제 최솟값은 ${b.min}점입니다.`
+      : `두 반의 평균은 ${a.mean}점으로 같지만 범위는 ${a.range}점과 ${b.range}점입니다. B반의 가장 낮은 점수를 바꾸면 무엇이 달라질까요?`;
+  }
+
+  document.getElementById("change").addEventListener("click", () => { changed = true; render(); });
+  document.getElementById("reset").addEventListener("click", () => { changed = false; render(); });
+  window.addEventListener("resize", render);
+  render();
+</script>
+</body>
+</html>
