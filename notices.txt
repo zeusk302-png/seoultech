@@ -319,3 +319,11 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Presentation screenshots: Claude Desktop, Claude Code © Anthropic.
+https://claude.com/ko/product/claude-code
+https://claude.com/ko/download
+https://claude.com/resources/articles/preview-review-and-merge-with-claude-code
+Sign-in example via https://support.wharton.upenn.edu/help/anthropic-claude
+Environment and command examples via Flavio Copes, Claude Code Handbook, pp. 12–14. https://downloads.flaviocopes.com/books/claude-code-handbook.pdf
